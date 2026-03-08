@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+  <title>The Grand Hotel — AI Concierge</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --gold: #C9A96E;
+      --gold-light: #E8D5A3;
+      --dark: #0E0E0E;
+      --dark-2: #1A1A1A;
+      --dark-3: #242424;
+      --dark-4: #2E2E2E;
+      --text: #F0EDE8;
+      --text-muted: #8A8480;
+      --escalate: #C0392B;
+      --success: #27AE60;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--dark);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 32px;
+      border-bottom: 1px solid #2A2A2A;
+      background: var(--dark-2);
+      flex-shrink: 0;
+    }
+
+    .hotel-name {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 22px;
+      font-weight: 300;
+      letter-spacing: 0.15em;
+      color: var(--gold);
+    }
+
+    .hotel-name span {
+      font-style: italic;
+      color: var(--gold-light);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .status-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .reset-btn {
+      background: none;
+      border: 1px solid var(--dark-4);
+      color: var(--text-muted);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 12px;
+      padding: 6px 14px;
+      border-radius: 4px;
+      cursor: pointer;
+      letter-spacing: 0.05em;
+      transition: all 0.2s;
+    }
+
+    .reset-btn:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    /* Main layout */
+    main {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* Sidebar */
+    aside {
+      width: 280px;
+      flex-shrink: 0;
+      background: var(--dark-2);
+      border-right: 1px solid #2A2A2A;
+      padding: 28px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      overflow-y: auto;
+    }
+
+    .sidebar-label {
+        font-size: 10px;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        margin-bottom: 12px;
+        text-align: center;
+        }
+
+        .guest-card {
+            background: var(--dark-3);
+            border: 1px solid #2E2E2E;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            }
+
+    .guest-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--gold), #8B6914);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 20px;
+      color: var(--dark);
+      font-weight: 400;
+      margin-bottom: 14px;
+    }
+
+    .guest-name {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 20px;
+      font-weight: 300;
+      color: var(--gold-light);
+      margin-bottom: 4px;
+    }
+
+    .guest-room {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .guest-detail {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .detail-row {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        align-items: center;
+        }
+
+    .detail-key {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+    }
+
+    .detail-value {
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    .tag {
+      display: inline-block;
+      background: rgba(201, 169, 110, 0.1);
+      border: 1px solid rgba(201, 169, 110, 0.25);
+      color: var(--gold-light);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 3px;
+      margin: 2px 2px 0 0;
+    }
+
+    .tag.allergy {
+      background: rgba(192, 57, 43, 0.1);
+      border-color: rgba(192, 57, 43, 0.3);
+      color: #E07C6E;
+    }
+
+    /* Chat area */
+    .chat-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      scroll-behavior: smooth;
+    }
+
+    .messages::-webkit-scrollbar { width: 4px; }
+    .messages::-webkit-scrollbar-track { background: transparent; }
+    .messages::-webkit-scrollbar-thumb { background: var(--dark-4); border-radius: 2px; }
+
+    /* Welcome message */
+    .welcome {
+      text-align: center;
+      padding: 40px 20px;
+      opacity: 0;
+      animation: fadeIn 0.8s ease forwards 0.3s;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .welcome-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 32px;
+      font-weight: 300;
+      font-style: italic;
+      color: var(--gold);
+      margin-bottom: 8px;
+    }
+
+    .welcome-sub {
+      font-size: 14px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    .suggestions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 24px;
+    }
+
+    .suggestion-chip {
+      background: var(--dark-3);
+      border: 1px solid var(--dark-4);
+      color: var(--text-muted);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 12px;
+      padding: 8px 16px;
+      border-radius: 20px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .suggestion-chip:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    /* Message bubbles */
+    .message {
+      display: flex;
+      gap: 12px;
+      opacity: 0;
+      animation: fadeIn 0.4s ease forwards;
+      max-width: 75%;
+    }
+
+    .message.user {
+      align-self: flex-end;
+      flex-direction: row-reverse;
+    }
+
+    .message.assistant {
+      align-self: flex-start;
+    }
+
+    .msg-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
+
+    .msg-avatar.concierge {
+      background: linear-gradient(135deg, var(--gold), #8B6914);
+      color: var(--dark);
+      font-family: 'Cormorant Garamond', serif;
+    }
+
+    .msg-avatar.guest {
+      background: var(--dark-3);
+      border: 1px solid var(--dark-4);
+      color: var(--text-muted);
+    }
+
+    .msg-bubble {
+      padding: 14px 18px;
+      border-radius: 12px;
+      font-size: 14px;
+      line-height: 1.65;
+    }
+
+    .message.user .msg-bubble {
+      background: var(--dark-3);
+      border: 1px solid var(--dark-4);
+      color: var(--text);
+      border-top-right-radius: 3px;
+    }
+
+    .message.assistant .msg-bubble {
+      background: rgba(201, 169, 110, 0.07);
+      border: 1px solid rgba(201, 169, 110, 0.15);
+      color: var(--text);
+      border-top-left-radius: 3px;
+    }
+
+    .message.escalated .msg-bubble {
+      background: rgba(192, 57, 43, 0.08);
+      border-color: rgba(192, 57, 43, 0.25);
+    }
+
+    .escalation-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(192, 57, 43, 0.15);
+      border: 1px solid rgba(192, 57, 43, 0.3);
+      color: #E07C6E;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 3px;
+      margin-bottom: 8px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    /* Typing indicator */
+    .typing {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      align-self: flex-start;
+      opacity: 0;
+      animation: fadeIn 0.3s ease forwards;
+    }
+
+    .typing-dots {
+      display: flex;
+      gap: 5px;
+      padding: 14px 18px;
+      background: rgba(201, 169, 110, 0.07);
+      border: 1px solid rgba(201, 169, 110, 0.15);
+      border-radius: 12px;
+      border-top-left-radius: 3px;
+    }
+
+    .typing-dots span {
+      width: 6px;
+      height: 6px;
+      background: var(--gold);
+      border-radius: 50%;
+      opacity: 0.4;
+      animation: typingBounce 1.2s infinite;
+    }
+
+    .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes typingBounce {
+      0%, 100% { opacity: 0.4; transform: translateY(0); }
+      50% { opacity: 1; transform: translateY(-4px); }
+    }
+
+    /* Confirmation card */
+    .confirmation-card {
+      background: var(--dark-3);
+      border: 1px solid rgba(201, 169, 110, 0.3);
+      border-radius: 12px;
+      padding: 20px;
+      margin-top: 12px;
+      animation: fadeIn 0.4s ease forwards;
+    }
+
+    .confirmation-card h4 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 16px;
+      font-weight: 300;
+      color: var(--gold-light);
+      margin-bottom: 14px;
+      letter-spacing: 0.05em;
+    }
+
+    .restaurant-option {
+      background: var(--dark-2);
+      border: 1px solid var(--dark-4);
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .restaurant-option:hover {
+      border-color: var(--gold);
+    }
+
+    .restaurant-option.selected {
+      border-color: var(--gold);
+      background: rgba(201, 169, 110, 0.06);
+    }
+
+    .restaurant-name {
+      font-size: 14px;
+      color: var(--text);
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    .restaurant-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .time-slots {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .time-slot {
+      background: var(--dark-3);
+      border: 1px solid var(--dark-4);
+      color: var(--text-muted);
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .time-slot:hover, .time-slot.selected {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .confirm-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .btn-confirm {
+      background: var(--gold);
+      color: var(--dark);
+      border: none;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 10px 20px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: 0.03em;
+    }
+
+    .btn-confirm:hover { background: var(--gold-light); }
+    .btn-confirm:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-cancel {
+      background: none;
+      border: 1px solid var(--dark-4);
+      color: var(--text-muted);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      padding: 10px 20px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-cancel:hover { border-color: var(--text-muted); color: var(--text); }
+
+    /* Input area */
+    .input-area {
+      padding: 20px 32px 24px;
+      border-top: 1px solid #2A2A2A;
+      background: var(--dark-2);
+      flex-shrink: 0;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-end;
+    }
+
+    textarea {
+      flex: 1;
+      background: var(--dark-3);
+      border: 1px solid var(--dark-4);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      padding: 14px 18px;
+      resize: none;
+      outline: none;
+      min-height: 50px;
+      max-height: 120px;
+      line-height: 1.5;
+      transition: border-color 0.2s;
+    }
+
+    textarea::placeholder { color: var(--text-muted); }
+    textarea:focus { border-color: rgba(201, 169, 110, 0.4); }
+
+    .send-btn {
+      width: 50px;
+      height: 50px;
+      background: var(--gold);
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+      flex-shrink: 0;
+    }
+
+    .send-btn:hover { background: var(--gold-light); }
+    .send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .send-btn svg { width: 18px; height: 18px; fill: var(--dark); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="hotel-name">The Grand Hotel — <span>AI Concierge</span></div>
+  <div class="header-right">
+    <div class="status-dot"></div>
+    <span class="status-label">Online</span>
+    <button class="reset-btn" onclick="resetConversation()">New Session</button>
+  </div>
+</header>
+
+<main>
+  <aside>
+    <div>
+      <div class="sidebar-label">Guest Profile</div>
+      <div class="guest-card">
+        <div class="guest-name" id="guestName">Sondos Ibrahim</div>
+        <div class="guest-room" id="guestRoom">Room 204</div>
+        <div class="guest-detail">
+          <div class="detail-row">
+            <span class="detail-key">Check-in</span>
+            <span class="detail-value" id="checkIn">2026-03-02</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-key">Check-out</span>
+            <span class="detail-value" id="checkOut">2026-03-08</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-key">Allergies</span>
+            <div id="allergies">
+              <span class="tag allergy">Nuts</span>
+              <span class="tag allergy">Shellfish</span>
+            </div>
+          </div>
+          <div class="detail-row">
+            <span class="detail-key">Preferences</span>
+            <div id="preferences">
+              <span class="tag">Vegetarian</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="chat-area">
+    <div class="messages" id="messages">
+      <div class="welcome" id="welcome">
+        <div class="welcome-title">Good evening, Sondos.</div>
+        <div class="welcome-sub">Welcome to The Grand Hotel. I'm your personal AI concierge.<br/>How may I assist you today?</div>
+        <div class="suggestions">
+          <button class="suggestion-chip" onclick="sendSuggestion('What time does the pool close?')">Pool hours</button>
+          <button class="suggestion-chip" onclick="sendSuggestion('Can you recommend a restaurant for tonight?')">Restaurant recommendations</button>
+          <button class="suggestion-chip" onclick="sendSuggestion('What is the WiFi password?')">WiFi password</button>
+          <button class="suggestion-chip" onclick="sendSuggestion('What attractions are nearby?')">Nearby attractions</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <div class="input-row">
+        <textarea id="userInput" placeholder="Ask me anything about the hotel..." rows="1"
+          onkeydown="handleKeydown(event)" oninput="autoResize(this)"></textarea>
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+  let selectedRestaurant = null;
+  let selectedTime = null;
+  let isLoading = false;
+
+  function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+  }
+
+  function handleKeydown(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  }
+
+  function sendSuggestion(text) {
+    document.getElementById('userInput').value = text;
+    sendMessage();
+  }
+
+  function scrollToBottom() {
+    const messages = document.getElementById('messages');
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  function hideWelcome() {
+    const welcome = document.getElementById('welcome');
+    if (welcome) welcome.style.display = 'none';
+  }
+
+  function addMessage(role, text, escalated = false) {
+    hideWelcome();
+    const messages = document.getElementById('messages');
+
+    const wrapper = document.createElement('div');
+    wrapper.className = `message ${role}${escalated ? ' escalated' : ''}`;
+
+    const avatar = document.createElement('div');
+    avatar.className = `msg-avatar ${role === 'user' ? 'guest' : 'concierge'}`;
+    avatar.textContent = role === 'user' ? '👤' : 'G';
+
+    const bubble = document.createElement('div');
+    bubble.className = 'msg-bubble';
+
+    if (escalated) {
+      const badge = document.createElement('div');
+      badge.className = 'escalation-badge';
+      badge.textContent = '⚠ Transferring to Hotel Staff';
+      bubble.appendChild(badge);
+    }
+
+    const textNode = document.createElement('div');
+    textNode.innerHTML = marked.parse(text);
+    bubble.appendChild(textNode);
+
+    wrapper.appendChild(avatar);
+    wrapper.appendChild(bubble);
+    messages.appendChild(wrapper);
+    scrollToBottom();
+    if (escalated) {
+        document.getElementById('userInput').disabled = true;
+        document.getElementById('sendBtn').disabled = true;
+        document.getElementById('userInput').placeholder = 'Chat ended — you are being connected to hotel staff.';
+        }
+    return bubble;
+  }
+
+  function showTyping() {
+    hideWelcome();
+    const messages = document.getElementById('messages');
+    const typing = document.createElement('div');
+    typing.className = 'typing';
+    typing.id = 'typing';
+
+    const avatar = document.createElement('div');
+    avatar.className = 'msg-avatar concierge';
+    avatar.textContent = 'G';
+
+    const dots = document.createElement('div');
+    dots.className = 'typing-dots';
+    dots.innerHTML = '<span></span><span></span><span></span>';
+
+    typing.appendChild(avatar);
+    typing.appendChild(dots);
+    messages.appendChild(typing);
+    scrollToBottom();
+  }
+
+  function hideTyping() {
+    const typing = document.getElementById('typing');
+    if (typing) typing.remove();
+  }
+
+  function showConfirmationCard(restaurants) {
+    const messages = document.getElementById('messages');
+    const card = document.createElement('div');
+    card.className = 'confirmation-card';
+    card.id = 'confirmationCard';
+
+    card.innerHTML = `<h4>Available Restaurants</h4>`;
+
+    restaurants.forEach((r, i) => {
+      const option = document.createElement('div');
+      option.className = 'restaurant-option';
+      option.dataset.index = i;
+
+      const nutWarning = r.nut_free ? '✓ Nut-free' : '⚠ Contains nuts';
+      const nutColor = r.nut_free ? 'color: #27AE60' : 'color: #E07C6E';
+
+      option.innerHTML = `
+        <div class="restaurant-name">${r.name}</div>
+        <div class="restaurant-meta">
+          <span>${r.cuisine}</span>
+          <span>${r.location}</span>
+          <span>${r.price_range}</span>
+          <span style="${nutColor}">${nutWarning}</span>
+        </div>
+        <div class="time-slots">
+          ${r.available_times.map(t => `<button class="time-slot" onclick="selectTime(event, '${t}', '${r.name}')">${t}</button>`).join('')}
+        </div>
+      `;
+
+      option.onclick = (e) => {
+        if (e.target.classList.contains('time-slot')) return;
+        document.querySelectorAll('.restaurant-option').forEach(o => o.classList.remove('selected'));
+        option.classList.add('selected');
+        selectedRestaurant = r.name;
+      };
+
+      card.appendChild(option);
+    });
+
+    const actions = document.createElement('div');
+    actions.className = 'confirm-actions';
+    actions.innerHTML = `
+      <button class="btn-confirm" id="confirmBtn" onclick="confirmBooking()" disabled>Confirm Booking</button>
+      <button class="btn-cancel" onclick="cancelBooking()">Cancel</button>
+    `;
+    card.appendChild(actions);
+
+    messages.appendChild(card);
+    scrollToBottom();
+  }
+
+  function selectTime(e, time, restaurant) {
+    e.stopPropagation();
+    document.querySelectorAll('.time-slot').forEach(s => s.classList.remove('selected'));
+    e.target.classList.add('selected');
+    selectedTime = time;
+    selectedRestaurant = restaurant;
+
+    document.querySelectorAll('.restaurant-option').forEach(o => o.classList.remove('selected'));
+    e.target.closest('.restaurant-option').classList.add('selected');
+
+    document.getElementById('confirmBtn').disabled = false;
+  }
+
+  async function confirmBooking() {
+    if (!selectedRestaurant || !selectedTime) return;
+
+    const card = document.getElementById('confirmationCard');
+    if (card) card.remove();
+
+    try {
+      const res = await fetch('/confirm-booking', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ restaurant_name: selectedRestaurant, time: selectedTime, guests: 1 })
+      });
+      const data = await res.json();
+      addMessage('assistant', data.message);
+    } catch {
+      addMessage('assistant', 'I was unable to complete the booking. Please contact the front desk.');
+    }
+
+    selectedRestaurant = null;
+    selectedTime = null;
+  }
+
+  function cancelBooking() {
+    const card = document.getElementById('confirmationCard');
+    if (card) card.remove();
+    addMessage('assistant', 'No problem! Let me know if you would like to explore other options.');
+    selectedRestaurant = null;
+    selectedTime = null;
+  }
+
+  async function sendMessage() {
+    if (isLoading) return;
+    const input = document.getElementById('userInput');
+    const message = input.value.trim();
+    if (!message) return;
+
+    input.value = '';
+    input.style.height = 'auto';
+    isLoading = true;
+    document.getElementById('sendBtn').disabled = true;
+
+    addMessage('user', message);
+    showTyping();
+
+    try {
+      const res = await fetch('/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message })
+      });
+      const data = await res.json();
+
+      hideTyping();
+      addMessage('assistant', data.response, data.escalated);
+
+      if (data.requires_confirmation && data.confirmation_data) {
+        showConfirmationCard(data.confirmation_data);
+      }
+    } catch {
+      hideTyping();
+      addMessage('assistant', 'I apologize, there was a connection issue. Please try again.');
+    }
+
+    isLoading = false;
+    document.getElementById('sendBtn').disabled = false;
+    input.focus();
+  }
+
+  async function resetConversation() {
+    await fetch('/reset', { method: 'POST' });
+    const messages = document.getElementById('messages');
+    messages.innerHTML = `
+      <div class="welcome" id="welcome">
+        <div class="welcome-title">Good evening, Sondos.</div>
+        <div class="welcome-sub">Welcome to The Grand Hotel. I'm your personal AI concierge.<br/>How may I assist you today?</div>
+        <div class="suggestions">
+          <button class="suggestion-chip" onclick="sendSuggestion('What time does the pool close?')">Pool hours</button>
+          <button class="suggestion-chip" onclick="sendSuggestion('Can you recommend a restaurant for tonight?')">Restaurant recommendations</button>
+          <button class="suggestion-chip" onclick="sendSuggestion('What is the WiFi password?')">WiFi password</button>
+          <button class="suggestion-chip" onclick="sendSuggestion('What attractions are nearby?')">Nearby attractions</button>
+        </div>
+      </div>`;
+    selectedRestaurant = null;
+    selectedTime = null;
+  }
+</script>
+</body>
+</html>
